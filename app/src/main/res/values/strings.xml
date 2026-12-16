@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Reloj Aviación</string>
+    <string name="widget_name">Reloj Aviación</string>
+    <string name="widget_desc">Hora local y Zulu con franjas de peligro</string>
+    <string name="hora_local">HORA LOCAL</string>
+    <string name="zulu">ZULU</string>
+</resources>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Reloj de Aviación</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #111; }
+  body {
+    font-family: system-ui, -apple-system, Roboto, sans-serif;
+    color: #F2F2F2;
+    padding: 18px;
+    background: repeating-linear-gradient(-45deg, #FFC400 0 22px, #111 22px 44px);
+    min-height: 100dvh;
+    display: flex;
+  }
+  .panel {
+    flex: 1;
+    background: #161616;
+    border-radius: 18px;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .label { font-size: 15px; font-weight: 600; color: #BDBDBD; letter-spacing: 1px; }
+  .date { font-size: 17px; color: #BDBDBD; margin-top: 4px; text-transform: capitalize; }
+  .plane { width: 30vw; max-width: 160px; flex-shrink: 0; }
+  .hero-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .hero {
+    font-family: "Roboto Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    font-weight: 700; color: #FFC400; line-height: 1;
+    font-size: min(28vw, 30vh); font-variant-numeric: tabular-nums;
+  }
+  .sec { font-size: 0.32em; color: #FFC400; opacity: .7; margin-left: 6px; }
+  .zones { background: #242424; border-radius: 14px; padding: 6px 18px; }
+  .zone { display: flex; align-items: center; gap: 14px; padding: 14px 0; font-size: 18px; }
+  .zone + .zone { border-top: 1px solid #333; }
+  .code { color: #FFC400; font-weight: 700; width: 48px; }
+  .city { color: #BDBDBD; flex: 1; }
+  .t { font-family: "Roboto Mono", ui-monospace, monospace; font-weight: 700; font-variant-numeric: tabular-nums; }
+  @media (orientation: landscape) {
+    .panel { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: auto 1fr; }
+    .head { grid-column: 1; }
+    .hero-wrap { grid-column: 1; }
+    .zones { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+    .hero { font-size: min(16vw, 40vh); }
+    .plane { width: 18vh; }
+  }
+</style>
+</head>
+<body>
+  <main class="panel">
+    <div class="head">
+      <div>
+        <div class="label">HORA LOCAL</div>
+        <div class="date" id="date"></div>
+      </div>
+      <svg class="plane" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC400" d="M39 9L38.5 13L30 21.5L35.5 41L32 44L23.5 28L16 35.5L17.5 42L15 44L11 37L4 33L6 30.5L12.5 32L20 24.5L4 16L7 12.5L26.5 18L35 9.5z"/></svg>
+    </div>
+    <div class="hero-wrap">
+      <div class="hero"><span id="time">--:--</span><span class="sec" id="sec"></span></div>
+    </div>
+    <div class="zones" id="zones"></div>
+  </main>
+<script>
+  const ZONES = [
+    { code: "UTC", city: "Zulu", zone: "UTC" },
+    { code: "SCL", city: "Santiago", zone: "America/Santiago" },
+    { code: "MAD", city: "Madrid", zone: "Europe/Madrid" },
+    { code: "MIA", city: "Miami", zone: "America/New_York" },
+  ];
+  const hm = z => new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false, ...(z ? { timeZone: z } : {}) });
+  const local = hm();
+  const dateF = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long" });
+  const zf = ZONES.map(z => hm(z.zone));
+  document.getElementById("zones").innerHTML = ZONES.map((z, i) =>
+    `<div class="zone"><span class="code">${z.code}</span><span class="city">${z.city}</span><span class="t" id="z${i}"></span></div>`).join("");
+  function tick() {
+    const now = new Date();
+    document.getElementById("time").textContent = local.format(now);
+    document.getElementById("sec").textContent = String(now.getSeconds()).padStart(2, "0");
+    document.getElementById("date").textContent = dateF.format(now);
+    zf.forEach((f, i) => document.getElementById("z" + i).textContent = f.format(now));
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
