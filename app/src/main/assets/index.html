@@ -43,11 +43,18 @@
   .code { color: #FFC400; font-weight: 700; width: 48px; }
   .city { color: #BDBDBD; flex: 1; }
   .t { font-family: "Roboto Mono", ui-monospace, monospace; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .wx { background: #242424; border-radius: 14px; padding: 16px 18px; display: flex; align-items: center; gap: 16px; }
+  .wx-temp { font-family: "Roboto Mono", ui-monospace, monospace; font-weight: 700; color: #FFC400; font-size: 44px; line-height: 1; }
+  .wx-main { flex: 1; min-width: 0; }
+  .wx-cond { font-size: 19px; font-weight: 600; }
+  .wx-wind { font-family: "Roboto Mono", ui-monospace, monospace; font-size: 15px; color: #F2F2F2; margin-top: 4px; }
+  .wx-place { font-size: 14px; color: #BDBDBD; margin-top: 2px; }
   @media (orientation: landscape) {
-    .panel { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: auto 1fr; }
+    .panel { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: auto 1fr auto; }
     .head { grid-column: 1; }
     .hero-wrap { grid-column: 1; }
-    .zones { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+    .wx { grid-column: 1; }
+    .zones { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
     .hero { font-size: min(16vw, 40vh); }
     .plane { width: 18vh; }
   }
@@ -64,6 +71,14 @@
     </div>
     <div class="hero-wrap">
       <div class="hero"><span id="time">--:--</span><span class="sec" id="sec"></span></div>
+    </div>
+    <div class="wx">
+      <div class="wx-temp" id="wxTemp">--°</div>
+      <div class="wx-main">
+        <div class="wx-cond" id="wxCond">Clima</div>
+        <div class="wx-wind" id="wxWind">Permití la ubicación</div>
+        <div class="wx-place" id="wxPlace"></div>
+      </div>
     </div>
     <div class="zones" id="zones"></div>
   </main>
@@ -89,6 +104,34 @@
   }
   tick();
   setInterval(tick, 1000);
+
+  // Clima por ubicación (la app pasa la ubicación); se actualiza cada hora
+  const COND = c => c === 0 ? "Despejado" : c === 1 ? "Mayormente despejado" : c === 2 ? "Parcialmente nublado" : c === 3 ? "Nublado"
+    : c === 45 || c === 48 ? "Niebla" : c >= 51 && c <= 57 ? "Llovizna" : c >= 61 && c <= 67 ? "Lluvia" : c >= 71 && c <= 77 ? "Nieve"
+    : c >= 80 && c <= 82 ? "Chubascos" : c === 85 || c === 86 ? "Chubascos de nieve" : c >= 95 ? "Tormenta" : "—";
+  let LOC = null;
+  const $ = id => document.getElementById(id);
+  async function getWx() {
+    if (!LOC) return;
+    try {
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${LOC.lat}&longitude=${LOC.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&timezone=auto`;
+      const c = (await (await fetch(u)).json()).current;
+      $("wxTemp").textContent = Math.round(c.temperature_2m) + "°";
+      $("wxCond").textContent = COND(c.weather_code);
+      $("wxWind").textContent = "Viento " + String(Math.round(c.wind_direction_10m) % 360).padStart(3, "0") + "° " + Math.round(c.wind_speed_10m) + " kt";
+    } catch (e) {
+      $("wxWind").textContent = "Sin conexión";
+    }
+  }
+  window.setLoc = (lat, lon, city) => {
+    LOC = { lat, lon };
+    $("wxPlace").textContent = city || "";
+    $("wxWind").textContent = "Cargando clima…";
+    getWx();
+  };
+  const h = decodeURIComponent(location.hash.slice(1)).split(",");
+  if (h.length >= 2 && h[0] !== "" && !isNaN(+h[0])) setLoc(+h[0], +h[1], h.slice(2).join(","));
+  setInterval(getWx, 3600000);
 </script>
 </body>
 </html>
